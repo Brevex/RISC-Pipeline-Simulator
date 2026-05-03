@@ -19,17 +19,8 @@
 
 - C++11 compiler (g++ or clang++)
 - CMake >= 3.10
-- SystemC 2.3.3
 
 ## Build
-
-```bash
-mkdir build && cd build
-cmake -DSYSTEMC_HOME=/path/to/systemc ..
-make
-```
-
-If SystemC is installed in a standard path (`/usr/local/systemc`, `~/.local/systemc`), CMake will detect it automatically:
 
 ```bash
 mkdir build && cd build
@@ -40,7 +31,6 @@ make
 ## Run Tests
 
 ```bash
-cd build
 ./test_runner
 ```
 
