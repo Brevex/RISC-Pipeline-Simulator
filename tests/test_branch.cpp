@@ -2,7 +2,7 @@
 #include "instruction.h"
 
 void test_branch(Testbench& tb) {
-    cout << "--- Branch Test (J, JZ, JN) ---" << endl;
+    tb.begin_suite("Branch (J, JZ, JN)");
 
     sc_uint<16> prog[] = {
         inst_ld(1, 0, 0),
@@ -35,7 +35,7 @@ void test_branch(Testbench& tb) {
     tb.run_cycles(100);
 
     tb.check("Loop R4", 4, 15);
-    tb.check_mem("Store MEM[3]", 3, 15);
-    tb.proc->print_registers();
-    tb.proc->print_data_memory(0, 4);
+    tb.check_mem("ST", 3, 15);
+
+    tb.end_suite();
 }

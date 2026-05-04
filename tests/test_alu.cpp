@@ -2,7 +2,7 @@
 #include "instruction.h"
 
 void test_alu(Testbench& tb) {
-    cout << "--- ALU Test ---" << endl;
+    tb.begin_suite("ALU");
 
     sc_uint<16> prog[] = {
         inst_ld(1, 0, 0),
@@ -31,9 +31,11 @@ void test_alu(Testbench& tb) {
     tb.check("AND", 5, 0x00AA);
     tb.check("OR",  6, 0x00FF);
     tb.check("XOR", 7, 0x0055);
-    tb.proc->print_registers();
 
-    cout << "--- NOT Test ---" << endl;
+    tb.end_suite();
+
+    tb.begin_suite("NOT");
+
     sc_uint<16> prog2[] = {
         inst_ld(1, 0, 0),
         inst_nop(), inst_nop(), inst_nop(),
@@ -45,5 +47,6 @@ void test_alu(Testbench& tb) {
     tb.do_reset();
     tb.run_cycles(30);
     tb.check("NOT", 2, 0xFF00);
-    tb.proc->print_registers();
+
+    tb.end_suite();
 }

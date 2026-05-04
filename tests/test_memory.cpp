@@ -2,7 +2,7 @@
 #include "instruction.h"
 
 void test_memory(Testbench& tb) {
-    cout << "--- Memory Test (LD/ST) ---" << endl;
+    tb.begin_suite("Memory (LD/ST)");
 
     sc_uint<16> prog[] = {
         inst_ld(1, 0, 0),
@@ -25,7 +25,7 @@ void test_memory(Testbench& tb) {
     tb.check("LD R1", 1, 50);
     tb.check("LD R2", 2, 70);
     tb.check("ADD R3", 3, 120);
-    tb.check_mem("ST MEM[10]", 10, 120);
-    tb.proc->print_registers();
-    tb.proc->print_data_memory(0, 12);
+    tb.check_mem("ST", 10, 120);
+
+    tb.end_suite();
 }
