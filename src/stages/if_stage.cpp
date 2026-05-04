@@ -1,5 +1,10 @@
 #include "if_stage.h"
 
+IFStage::IFStage(sc_module_name name) : sc_module(name), pc(0), branch_pending(false), jump_pending(false) {
+    SC_METHOD(if_process);
+    sensitive << clk.pos();
+}
+
 void IFStage::if_process() {
     if (reset.read()) {
         pc = 0;

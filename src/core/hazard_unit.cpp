@@ -27,13 +27,10 @@ void HazardUnit::hazard_process() {
         }
     }
 
-    bool rs_hazard = ex_mem_mem_read.read() && ex_mem_reg_write.read() &&
-                     (ex_mem_rd.read() != 0) && (ex_mem_rd.read() == id_ex_rs.read());
-    bool rt_hazard = id_ex_reads_rt.read() && ex_mem_mem_read.read() &&
-                     ex_mem_reg_write.read() && (ex_mem_rd.read() != 0) &&
-                     (ex_mem_rd.read() == id_ex_rt.read());
-
-    if (rs_hazard || rt_hazard) {
+    if (id_ex_mem_read.read() && id_ex_reg_write.read() &&
+        (id_ex_rd.read() != 0) &&
+        ((id_ex_rd.read() == if_id_rs.read()) ||
+         (if_id_reads_rt.read() && id_ex_rd.read() == if_id_rt.read()))) {
         stall_if.write(true);
         stall_id.write(true);
         flush_ex.write(true);

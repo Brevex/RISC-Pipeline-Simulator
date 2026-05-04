@@ -29,10 +29,7 @@ SC_MODULE(IFStage) {
 
     void if_process();
 
-    SC_CTOR(IFStage) : pc(0), branch_pending(false), jump_pending(false) {
-        SC_METHOD(if_process);
-        sensitive << clk.pos();
-    }
+    SC_CTOR(IFStage);
 };
 
 #endif

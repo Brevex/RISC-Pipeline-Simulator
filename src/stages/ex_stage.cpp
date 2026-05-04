@@ -1,6 +1,18 @@
 #include "ex_stage.h"
 #include "instruction.h"
 
+EXStage::EXStage(sc_module_name name) : sc_module(name) {
+    SC_METHOD(ex_process);
+    sensitive << instruction_in << pc_in << reg_data1_in << reg_data2_in
+              << imm_in << ctrl_reg_write << ctrl_mem_read << ctrl_mem_write
+              << ctrl_alu_op << ctrl_alu_src << ctrl_mem_to_reg
+              << ctrl_branch << ctrl_jump << ctrl_write_psw
+              << rs_in << rt_in << rd_in
+              << flag_z_in << flag_n_in
+              << forward_a << forward_b << ex_mem_result << mem_wb_result
+              << flush;
+}
+
 sc_uint<16> EXStage::select_operand(sc_uint<16> original, sc_uint<2> fwd_sel) {
     switch(fwd_sel) {
         case FWD_EX_MEM: return ex_mem_result.read();
@@ -45,20 +57,7 @@ void EXStage::ex_process() {
     bool fz = false;
     bool fn = false;
 
-    switch(ctrl_alu_op.read()) {
-        case ALU_ADD:  result = op_a + op_b; break;
-        case ALU_SUB:
-        case ALU_CMP:  result = op_a - op_b; break;
-        case ALU_AND:  result = op_a & op_b; break;
-        case ALU_OR:   result = op_a | op_b; break;
-        case ALU_XOR:  result = op_a ^ op_b; break;
-        case ALU_NOT:  result = ~op_a; break;
-        case ALU_PASS: result = op_a; break;
-        default: result = 0; break;
-    }
-
-    fz = (result == 0);
-    fn = result[15] == 1;
+    alu.compute(op_a, op_b, ctrl_alu_op.read(), result, fz, fn);
 
     sc_uint<12> pc_val = pc_in.read();
     sc_uint<12> target = 0;

@@ -11,7 +11,6 @@ void ControlUnit::control_process() {
     mem_to_reg.write(false);
     branch.write(false);
     jump.write(false);
-    reg_dst.write(false);
     write_psw.write(false);
 
     switch(op) {

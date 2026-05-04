@@ -61,6 +61,8 @@ else()
     message(STATUS "SystemC not found locally — fetching via FetchContent...")
 
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(CMAKE_CXX_STANDARD 11 CACHE STRING "" FORCE)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON CACHE BOOL "" FORCE)
 
     FetchContent_Declare(
         systemc

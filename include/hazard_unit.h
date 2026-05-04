@@ -5,10 +5,15 @@
 #include "constants.h"
 
 SC_MODULE(HazardUnit) {
+    sc_in<sc_uint<3>>   if_id_rs;
+    sc_in<sc_uint<3>>   if_id_rt;
+    sc_in<bool>         if_id_reads_rt;
+
     sc_in<sc_uint<3>>   id_ex_rs;
     sc_in<sc_uint<3>>   id_ex_rt;
     sc_in<bool>         id_ex_reads_rt;
     sc_in<bool>         id_ex_reg_write;
+    sc_in<bool>         id_ex_mem_read;
     sc_in<sc_uint<3>>   id_ex_rd;
 
     sc_in<sc_uint<3>>   ex_mem_rd;
@@ -34,8 +39,9 @@ SC_MODULE(HazardUnit) {
 
     SC_CTOR(HazardUnit) {
         SC_METHOD(hazard_process);
-        sensitive << id_ex_rs << id_ex_rt << id_ex_reads_rt
-                  << id_ex_reg_write << id_ex_rd
+        sensitive << if_id_rs << if_id_rt << if_id_reads_rt
+                  << id_ex_rs << id_ex_rt << id_ex_reads_rt
+                  << id_ex_reg_write << id_ex_mem_read << id_ex_rd
                   << ex_mem_rd << ex_mem_reg_write << ex_mem_mem_read
                   << mem_wb_rd << mem_wb_reg_write
                   << branch_taken << jump_taken;

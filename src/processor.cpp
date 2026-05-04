@@ -7,6 +7,7 @@ Processor::Processor(sc_module_name name) : sc_module(name) {
     inst_memory = new InstMemory("inst_memory");
     data_memory = new DataMemory("data_memory");
     reg_file = new RegisterFile("reg_file");
+    ctrl_unit = new ControlUnit("ctrl_unit");
     if_stage = new IFStage("if_stage");
     id_stage = new IDStage("id_stage");
     ex_stage = new EXStage("ex_stage");
@@ -28,6 +29,17 @@ Processor::Processor(sc_module_name name) : sc_module(name) {
     if_stage->instruction(if_id_instruction);
     if_stage->pc_out(if_id_pc);
 
+    ctrl_unit->opcode(sig_cu_opcode);
+    ctrl_unit->reg_write(sig_cu_reg_write);
+    ctrl_unit->mem_read(sig_cu_mem_read);
+    ctrl_unit->mem_write(sig_cu_mem_write);
+    ctrl_unit->alu_op(sig_cu_alu_op);
+    ctrl_unit->alu_src(sig_cu_alu_src);
+    ctrl_unit->mem_to_reg(sig_cu_mem_to_reg);
+    ctrl_unit->branch(sig_cu_branch);
+    ctrl_unit->jump(sig_cu_jump);
+    ctrl_unit->write_psw(sig_cu_write_psw);
+
     id_stage->instruction_in(if_id_instruction);
     id_stage->pc_in(if_id_pc);
     id_stage->read_addr1(sig_read_addr1);
@@ -41,6 +53,15 @@ Processor::Processor(sc_module_name name) : sc_module(name) {
     id_stage->reg_data1(id_out_reg_data1);
     id_stage->reg_data2(id_out_reg_data2);
     id_stage->imm_out(id_out_imm);
+    id_stage->ctrl_reg_write_in(sig_cu_reg_write);
+    id_stage->ctrl_mem_read_in(sig_cu_mem_read);
+    id_stage->ctrl_mem_write_in(sig_cu_mem_write);
+    id_stage->ctrl_alu_op_in(sig_cu_alu_op);
+    id_stage->ctrl_alu_src_in(sig_cu_alu_src);
+    id_stage->ctrl_mem_to_reg_in(sig_cu_mem_to_reg);
+    id_stage->ctrl_branch_in(sig_cu_branch);
+    id_stage->ctrl_jump_in(sig_cu_jump);
+    id_stage->ctrl_write_psw_in(sig_cu_write_psw);
     id_stage->ctrl_reg_write(id_out_ctrl_reg_write);
     id_stage->ctrl_mem_read(id_out_ctrl_mem_read);
     id_stage->ctrl_mem_write(id_out_ctrl_mem_write);
@@ -130,10 +151,14 @@ Processor::Processor(sc_module_name name) : sc_module(name) {
     wb_stage->write_addr(sig_write_addr);
     wb_stage->write_data(sig_write_data);
 
+    hazard_unit->if_id_rs(sig_if_id_rs);
+    hazard_unit->if_id_rt(sig_if_id_rt);
+    hazard_unit->if_id_reads_rt(sig_if_id_reads_rt);
     hazard_unit->id_ex_rs(id_ex_rs);
     hazard_unit->id_ex_rt(id_ex_rt);
     hazard_unit->id_ex_reads_rt(id_ex_reads_rt);
     hazard_unit->id_ex_reg_write(id_ex_ctrl_reg_write);
+    hazard_unit->id_ex_mem_read(id_ex_ctrl_mem_read);
     hazard_unit->id_ex_rd(id_ex_rd);
     hazard_unit->ex_mem_rd(ex_mem_rd);
     hazard_unit->ex_mem_reg_write(ex_mem_ctrl_reg_write);
@@ -195,12 +220,19 @@ Processor::Processor(sc_module_name name) : sc_module(name) {
 
     SC_METHOD(flag_update_process);
     sensitive << ex_mem_flag_z << ex_mem_flag_n << ex_mem_flag_write_en;
+
+    SC_METHOD(update_cu_opcode);
+    sensitive << if_id_instruction;
+
+    SC_METHOD(if_id_decode_signals);
+    sensitive << if_id_instruction;
 }
 
 Processor::~Processor() {
     delete inst_memory;
     delete data_memory;
     delete reg_file;
+    delete ctrl_unit;
     delete if_stage;
     delete id_stage;
     delete ex_stage;
@@ -322,6 +354,9 @@ void Processor::mem_wb_pipeline_reg() {
         mem_wb_rd.write(0);
         mem_wb_ctrl_reg_write.write(false);
         mem_wb_ctrl_mem_to_reg.write(false);
+        mem_wb_flag_z.write(false);
+        mem_wb_flag_n.write(false);
+        mem_wb_flag_write_en.write(false);
         return;
     }
     mem_wb_alu_result.write(mem_out_alu_result.read());
@@ -335,6 +370,20 @@ void Processor::flag_update_process() {
     sig_flag_z_to_rf.write(ex_mem_flag_z.read());
     sig_flag_n_to_rf.write(ex_mem_flag_n.read());
     sig_flag_write_to_rf.write(ex_mem_flag_write_en.read());
+}
+
+void Processor::update_cu_opcode() {
+    sig_cu_opcode.write((if_id_instruction.read() >> 12) & 0xF);
+}
+
+void Processor::if_id_decode_signals() {
+    sc_uint<16> instr = if_id_instruction.read();
+    sc_uint<4> op = (instr >> 12) & 0xF;
+    sig_if_id_rs.write((instr >> 9) & 0x7);
+    sig_if_id_rt.write((instr >> 6) & 0x7);
+    bool reads_rt = (op == OP_ADD || op == OP_SUB || op == OP_AND ||
+                     op == OP_OR || op == OP_XOR || op == OP_CMP || op == OP_ST);
+    sig_if_id_reads_rt.write(reads_rt);
 }
 
 void Processor::load_program(const sc_uint<16>* program, int size, int start_addr) {

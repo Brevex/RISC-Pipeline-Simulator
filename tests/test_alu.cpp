@@ -32,4 +32,18 @@ void test_alu(Testbench& tb) {
     tb.check("OR",  6, 0x00FF);
     tb.check("XOR", 7, 0x0055);
     tb.proc->print_registers();
+
+    cout << "--- NOT Test ---" << endl;
+    sc_uint<16> prog2[] = {
+        inst_ld(1, 0, 0),
+        inst_nop(), inst_nop(), inst_nop(),
+        inst_not(2, 1),
+        inst_nop(), inst_nop(), inst_nop()
+    };
+    tb.proc->write_data_mem(0, 0x00FF);
+    tb.proc->load_program(prog2, 8);
+    tb.do_reset();
+    tb.run_cycles(30);
+    tb.check("NOT", 2, 0xFF00);
+    tb.proc->print_registers();
 }

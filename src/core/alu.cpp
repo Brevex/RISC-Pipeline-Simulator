@@ -1,11 +1,6 @@
 #include "alu.h"
 
-void ALU::alu_process() {
-    sc_uint<16> a = operand_a.read();
-    sc_uint<16> b = operand_b.read();
-    sc_uint<3>  ctrl = alu_control.read();
-    sc_uint<16> res = 0;
-
+void ALU::compute(sc_uint<16> a, sc_uint<16> b, sc_uint<3> ctrl, sc_uint<16>& res, bool& fz, bool& fn) {
     switch(ctrl) {
         case ALU_ADD:  res = a + b; break;
         case ALU_SUB:
@@ -17,8 +12,6 @@ void ALU::alu_process() {
         case ALU_PASS: res = a; break;
         default: res = 0; break;
     }
-
-    result.write(res);
-    flag_zero.write(res == 0);
-    flag_negative.write(res[15] == 1);
+    fz = (res == 0);
+    fn = res[15] == 1;
 }

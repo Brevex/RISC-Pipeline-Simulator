@@ -7,7 +7,7 @@ void test_memory(Testbench& tb) {
     sc_uint<16> prog[] = {
         inst_ld(1, 0, 0),
         inst_ld(2, 0, 1),
-        inst_nop(),
+        inst_nop(), inst_nop(), inst_nop(),
         inst_add(3, 1, 2),
         inst_st(3, 0, 10),
         inst_nop(), inst_nop(), inst_nop(),

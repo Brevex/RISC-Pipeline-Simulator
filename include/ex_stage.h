@@ -3,6 +3,7 @@
 
 #include <systemc.h>
 #include "constants.h"
+#include "alu.h"
 
 SC_MODULE(EXStage) {
     sc_in<sc_uint<16>>   instruction_in;
@@ -56,20 +57,12 @@ SC_MODULE(EXStage) {
     sc_out<bool>         flag_n_out;
     sc_out<bool>         flag_write_en;
 
+    ALU alu;
+
     void ex_process();
     sc_uint<16> select_operand(sc_uint<16> original, sc_uint<2> fwd_sel);
 
-    SC_CTOR(EXStage) {
-        SC_METHOD(ex_process);
-        sensitive << instruction_in << pc_in << reg_data1_in << reg_data2_in
-                  << imm_in << ctrl_reg_write << ctrl_mem_read << ctrl_mem_write
-                  << ctrl_alu_op << ctrl_alu_src << ctrl_mem_to_reg
-                  << ctrl_branch << ctrl_jump << ctrl_write_psw
-                  << rs_in << rt_in << rd_in
-                  << flag_z_in << flag_n_in
-                  << forward_a << forward_b << ex_mem_result << mem_wb_result
-                  << flush;
-    }
+    SC_CTOR(EXStage);
 };
 
 #endif

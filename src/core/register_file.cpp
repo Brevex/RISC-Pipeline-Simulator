@@ -74,7 +74,3 @@ sc_uint<16> RegisterFile::get_register(int idx) {
     if (idx >= 0 && idx < REG_COUNT) return registers[idx];
     return 0;
 }
-
-void RegisterFile::set_register(int idx, sc_uint<16> value) {
-    if (idx > 0 && idx < REG_COUNT) registers[idx] = value;
-}

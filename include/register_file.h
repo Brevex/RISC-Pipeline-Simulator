@@ -26,7 +26,6 @@ SC_MODULE(RegisterFile) {
 
     void print_registers();
     sc_uint<16> get_register(int idx);
-    void set_register(int idx, sc_uint<16> value);
 
     void read_process();
     void write_process();

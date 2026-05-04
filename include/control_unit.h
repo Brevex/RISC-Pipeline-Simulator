@@ -15,7 +15,6 @@ SC_MODULE(ControlUnit) {
     sc_out<bool>        mem_to_reg;
     sc_out<bool>        branch;
     sc_out<bool>        jump;
-    sc_out<bool>        reg_dst;
     sc_out<bool>        write_psw;
 
     void control_process();

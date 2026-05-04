@@ -22,6 +22,16 @@ SC_MODULE(IDStage) {
     sc_out<sc_uint<16>>  reg_data2;
     sc_out<sc_int<6>>    imm_out;
 
+    sc_in<bool>          ctrl_reg_write_in;
+    sc_in<bool>          ctrl_mem_read_in;
+    sc_in<bool>          ctrl_mem_write_in;
+    sc_in<sc_uint<3>>    ctrl_alu_op_in;
+    sc_in<bool>          ctrl_alu_src_in;
+    sc_in<bool>          ctrl_mem_to_reg_in;
+    sc_in<bool>          ctrl_branch_in;
+    sc_in<bool>          ctrl_jump_in;
+    sc_in<bool>          ctrl_write_psw_in;
+
     sc_out<bool>         ctrl_reg_write;
     sc_out<bool>         ctrl_mem_read;
     sc_out<bool>         ctrl_mem_write;
@@ -44,7 +54,10 @@ SC_MODULE(IDStage) {
     SC_CTOR(IDStage) {
         SC_METHOD(decode_process);
         sensitive << instruction_in << pc_in << read_data1 << read_data2
-                  << flag_z_in << flag_n_in;
+                  << flag_z_in << flag_n_in
+                  << ctrl_reg_write_in << ctrl_mem_read_in << ctrl_mem_write_in
+                  << ctrl_alu_op_in << ctrl_alu_src_in << ctrl_mem_to_reg_in
+                  << ctrl_branch_in << ctrl_jump_in << ctrl_write_psw_in;
     }
 };
 

@@ -5,6 +5,7 @@
 #include "constants.h"
 #include "register_file.h"
 #include "memory.h"
+#include "control_unit.h"
 #include "if_stage.h"
 #include "id_stage.h"
 #include "ex_stage.h"
@@ -106,6 +107,9 @@ SC_MODULE(Processor) {
     sc_signal<sc_uint<3>>  mem_wb_rd;
     sc_signal<bool>        mem_wb_ctrl_reg_write;
     sc_signal<bool>        mem_wb_ctrl_mem_to_reg;
+    sc_signal<bool>        mem_wb_flag_z;
+    sc_signal<bool>        mem_wb_flag_n;
+    sc_signal<bool>        mem_wb_flag_write_en;
 
     sc_signal<sc_uint<2>>  sig_forward_a;
     sc_signal<sc_uint<2>>  sig_forward_b;
@@ -141,9 +145,25 @@ SC_MODULE(Processor) {
     sc_signal<bool>        sig_data_mem_read_en;
     sc_signal<bool>        sig_data_mem_write_en;
 
+    sc_signal<sc_uint<4>>  sig_cu_opcode;
+    sc_signal<bool>        sig_cu_reg_write;
+    sc_signal<bool>        sig_cu_mem_read;
+    sc_signal<bool>        sig_cu_mem_write;
+    sc_signal<sc_uint<3>>  sig_cu_alu_op;
+    sc_signal<bool>        sig_cu_alu_src;
+    sc_signal<bool>        sig_cu_mem_to_reg;
+    sc_signal<bool>        sig_cu_branch;
+    sc_signal<bool>        sig_cu_jump;
+    sc_signal<bool>        sig_cu_write_psw;
+
+    sc_signal<sc_uint<3>>  sig_if_id_rs;
+    sc_signal<sc_uint<3>>  sig_if_id_rt;
+    sc_signal<bool>        sig_if_id_reads_rt;
+
     InstMemory*    inst_memory;
     DataMemory*    data_memory;
     RegisterFile*  reg_file;
+    ControlUnit*   ctrl_unit;
     IFStage*       if_stage;
     IDStage*       id_stage;
     EXStage*       ex_stage;
@@ -155,6 +175,8 @@ SC_MODULE(Processor) {
     void ex_mem_pipeline_reg();
     void mem_wb_pipeline_reg();
     void flag_update_process();
+    void update_cu_opcode();
+    void if_id_decode_signals();
 
     void load_program(const sc_uint<16>* program, int size, int start_addr = 0);
     void write_data_mem(int addr, sc_uint<16> data);
