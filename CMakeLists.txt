@@ -133,8 +133,8 @@ else()
         endif()
 
         message(STATUS "SystemC (manual): ${SYSTEMC_HOME}")
-        message(STATUS "  include: ${SystemC_INCLUDE_DIRS}")
-        message(STATUS "  library: ${SystemC_LIBRARIES}")
+        message(STATUS "include: ${SystemC_INCLUDE_DIRS}")
+        message(STATUS "library: ${SystemC_LIBRARIES}")
 
         add_library(SystemC::systemc INTERFACE IMPORTED)
         set_target_properties(SystemC::systemc PROPERTIES
@@ -158,6 +158,7 @@ else()
             GIT_SHALLOW    TRUE
         )
         FetchContent_MakeAvailable(systemc)
+        target_compile_definitions(systemc PRIVATE SC_DISABLE_COPYRIGHT_MESSAGE=1)
 
         if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
             target_compile_options(systemc PRIVATE
@@ -201,6 +202,8 @@ target_include_directories(processor PUBLIC
 )
 
 target_link_libraries(processor PUBLIC SystemC::systemc)
+
+target_compile_definitions(processor PUBLIC SC_DISABLE_COPYRIGHT_MESSAGE)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     target_compile_options(processor PRIVATE -Wall -Wextra -Wpedantic)
