@@ -1,117 +1,185 @@
-cmake_minimum_required(VERSION 3.10)
-project(risc-pipeline LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.16)
+project(risc-pipeline
+    VERSION 1.0.0
+    LANGUAGES CXX
+)
 
-if(POLICY CMP0048)
-    cmake_policy(SET CMP0048 NEW)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+        "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
 endif()
 
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(MSVC)
+    add_compile_definitions(
+        _CRT_SECURE_NO_WARNINGS
+        NOMINMAX
+        WIN32_LEAN_AND_MEAN
+        _USE_MATH_DEFINES
+    )
+    add_compile_options(/EHsc /bigobj /utf-8 /MP /permissive-)
+endif()
+
+if(MINGW)
+    add_compile_options(-Wa,-mbig-obj)
+endif()
+
+if(APPLE)
+    set(CMAKE_MACOSX_RPATH ON)
+endif()
 
 include(FetchContent)
 
-set(SYSTEMC_HOME "" CACHE PATH "Path to SystemC installation")
-set(_SYSTEMC_SEARCH_PATHS
-    /usr/local/systemc
-    /opt/systemc
-    $ENV{HOME}/.local/systemc
-    $ENV{HOME}/systemc
-)
+set(SYSTEMC_HOME "" CACHE PATH "Caminho para uma instalação existente do SystemC")
+set(SYSTEMC_GIT_TAG "3.0.0" CACHE STRING "Versão do SystemC a baixar via FetchContent")
 
-if(DEFINED ENV{SYSTEMC_HOME})
-    list(PREPEND _SYSTEMC_SEARCH_PATHS $ENV{SYSTEMC_HOME})
-endif()
-if(SYSTEMC_HOME)
-    list(PREPEND _SYSTEMC_SEARCH_PATHS ${SYSTEMC_HOME})
-endif()
+find_package(SystemCLanguage CONFIG QUIET)
 
-set(_SYSTEMC_MANUAL_FOUND FALSE)
-foreach(_path ${_SYSTEMC_SEARCH_PATHS})
-    if(EXISTS "${_path}/include/systemc.h")
-        set(SYSTEMC_HOME "${_path}" CACHE PATH "Path to SystemC installation" FORCE)
-        set(_SYSTEMC_MANUAL_FOUND TRUE)
-        break()
-    endif()
-endforeach()
-
-if(_SYSTEMC_MANUAL_FOUND)
-    set(SystemC_INCLUDE_DIRS "${SYSTEMC_HOME}/include")
-
-    find_library(SystemC_LIBRARIES
-        NAMES systemc
-        PATHS
-            "${SYSTEMC_HOME}/lib64"
-            "${SYSTEMC_HOME}/lib-linux64"
-            "${SYSTEMC_HOME}/lib"
-        NO_DEFAULT_PATH
-    )
-
-    if(NOT SystemC_LIBRARIES)
-        message(FATAL_ERROR "libsystemc not found in ${SYSTEMC_HOME}")
-    endif()
-
-    message(STATUS "SystemC found (manual): ${SYSTEMC_HOME}")
-    message(STATUS "SystemC include: ${SystemC_INCLUDE_DIRS}")
-    message(STATUS "SystemC library: ${SystemC_LIBRARIES}")
-
-    add_library(SystemC::systemc INTERFACE IMPORTED)
-    set_target_properties(SystemC::systemc PROPERTIES
-        INTERFACE_INCLUDE_DIRECTORIES "${SystemC_INCLUDE_DIRS}"
-        INTERFACE_LINK_LIBRARIES "${SystemC_LIBRARIES}"
-        INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${SystemC_INCLUDE_DIRS}"
-    )
+if(SystemCLanguage_FOUND AND TARGET SystemC::systemc)
+    message(STATUS "SystemC encontrado via find_package: ${SystemCLanguage_DIR}")
 
 else()
-    message(STATUS "SystemC not found locally — fetching via FetchContent...")
+    set(_SYSTEMC_SEARCH_PATHS "")
 
-    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-    set(CMAKE_CXX_STANDARD 11 CACHE STRING "" FORCE)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON CACHE BOOL "" FORCE)
-
-    FetchContent_Declare(
-        systemc
-        GIT_REPOSITORY https://github.com/accellera-official/systemc.git
-        GIT_TAG        2.3.3
-        GIT_SHALLOW    TRUE
-    )
-    FetchContent_MakeAvailable(systemc)
-
-    target_compile_options(systemc PRIVATE
-        -Wno-implicit-fallthrough
-        -Wno-array-bounds
-        -Wno-cast-function-type
-        -Wno-stringop-overflow
-    )
-    set_property(TARGET systemc PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
-        $<TARGET_PROPERTY:systemc,INTERFACE_INCLUDE_DIRECTORIES>)
-
-    FetchContent_GetProperties(systemc)
-    if(systemc_POPULATED)
-        file(READ "${systemc_SOURCE_DIR}/src/sysc/kernel/sc_ver.h" SC_VER_H_DATA)
-        string(REPLACE
-            [=[#define SC_COPYRIGHT                               \
-  "Copyright (c) 1996-2018 by all Contributors,\n" \
-  "ALL RIGHTS RESERVED\n"]=]
-            [=[#define SC_COPYRIGHT                                   \
-  "Copyright(c)1996-2018by all Contributors,\n" \
-  "ALLRIGHTSRESERVED\n"]=]
-            SC_VER_H_DATA "${SC_VER_H_DATA}")
-        file(WRITE "${systemc_SOURCE_DIR}/src/sysc/kernel/sc_ver.h" "${SC_VER_H_DATA}")
-
-        file(READ "${systemc_SOURCE_DIR}/src/sysc/kernel/sc_ver.cpp" SC_VER_CPP_DATA)
-        string(REPLACE
-            [=[    "SystemC " SC_VERSION " --- " __DATE__ " " __TIME__;]=]
-            [=[    "SystemC" SC_VERSION "---" SC_VERSION_RELEASE_DATE;]=]
-            SC_VER_CPP_DATA "${SC_VER_CPP_DATA}")
-        string(REPLACE
-            [=[        static const char indent[] = "        ";]=]
-            [=[        static const char indent[] = "";]=]
-            SC_VER_CPP_DATA "${SC_VER_CPP_DATA}")
-        file(WRITE "${systemc_SOURCE_DIR}/src/sysc/kernel/sc_ver.cpp" "${SC_VER_CPP_DATA}")
+    if(SYSTEMC_HOME)
+        list(APPEND _SYSTEMC_SEARCH_PATHS "${SYSTEMC_HOME}")
+    endif()
+    if(DEFINED ENV{SYSTEMC_HOME})
+        list(APPEND _SYSTEMC_SEARCH_PATHS "$ENV{SYSTEMC_HOME}")
     endif()
 
-    message(STATUS "SystemC fetched and configured via FetchContent")
+    if(WIN32)
+        list(APPEND _SYSTEMC_SEARCH_PATHS
+            "C:/SystemC"
+            "C:/SystemC-3.0.0"
+            "C:/SystemC-2.3.4"
+            "C:/Program Files/SystemC"
+            "$ENV{USERPROFILE}/SystemC"
+            "$ENV{USERPROFILE}/.local/systemc"
+            "$ENV{LOCALAPPDATA}/SystemC"
+        )
+    elseif(APPLE)
+        list(APPEND _SYSTEMC_SEARCH_PATHS
+            /usr/local/systemc
+            /opt/systemc
+            /opt/homebrew/opt/systemc
+            /usr/local/opt/systemc
+            "$ENV{HOME}/.local/systemc"
+            "$ENV{HOME}/systemc"
+        )
+    else()
+        list(APPEND _SYSTEMC_SEARCH_PATHS
+            /usr/local/systemc
+            /opt/systemc
+            /usr/local
+            /usr
+            "$ENV{HOME}/.local/systemc"
+            "$ENV{HOME}/systemc"
+        )
+    endif()
+
+    set(_SYSTEMC_MANUAL_FOUND FALSE)
+    foreach(_path ${_SYSTEMC_SEARCH_PATHS})
+        if(EXISTS "${_path}/include/systemc.h" OR EXISTS "${_path}/include/systemc")
+            set(SYSTEMC_HOME "${_path}" CACHE PATH "" FORCE)
+            set(_SYSTEMC_MANUAL_FOUND TRUE)
+            break()
+        endif()
+    endforeach()
+
+    if(_SYSTEMC_MANUAL_FOUND)
+        set(SystemC_INCLUDE_DIRS "${SYSTEMC_HOME}/include")
+
+        set(_SYSTEMC_LIB_HINTS "")
+        if(WIN32)
+            list(APPEND _SYSTEMC_LIB_HINTS
+                "${SYSTEMC_HOME}/msvc-x64/lib"
+                "${SYSTEMC_HOME}/msvc16/SystemC/x64/Release"
+                "${SYSTEMC_HOME}/msvc17/SystemC/x64/Release"
+                "${SYSTEMC_HOME}/lib-msvc64"
+                "${SYSTEMC_HOME}/lib-mingw64"
+                "${SYSTEMC_HOME}/lib"
+            )
+        elseif(APPLE)
+            list(APPEND _SYSTEMC_LIB_HINTS
+                "${SYSTEMC_HOME}/lib-macosx64"
+                "${SYSTEMC_HOME}/lib-macosarm64"
+                "${SYSTEMC_HOME}/lib-macos"
+                "${SYSTEMC_HOME}/lib"
+            )
+        else()
+            list(APPEND _SYSTEMC_LIB_HINTS
+                "${SYSTEMC_HOME}/lib64"
+                "${SYSTEMC_HOME}/lib-linux64"
+                "${SYSTEMC_HOME}/lib-linux"
+                "${SYSTEMC_HOME}/lib"
+            )
+        endif()
+
+        find_library(SystemC_LIBRARIES
+            NAMES systemc libsystemc
+            PATHS ${_SYSTEMC_LIB_HINTS}
+            NO_DEFAULT_PATH
+        )
+
+        if(NOT SystemC_LIBRARIES)
+            message(FATAL_ERROR "libsystemc não encontrada em ${SYSTEMC_HOME}")
+        endif()
+
+        message(STATUS "SystemC (manual): ${SYSTEMC_HOME}")
+        message(STATUS "  include: ${SystemC_INCLUDE_DIRS}")
+        message(STATUS "  library: ${SystemC_LIBRARIES}")
+
+        add_library(SystemC::systemc INTERFACE IMPORTED)
+        set_target_properties(SystemC::systemc PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${SystemC_INCLUDE_DIRS}"
+            INTERFACE_LINK_LIBRARIES "${SystemC_LIBRARIES}"
+            INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${SystemC_INCLUDE_DIRS}"
+        )
+
+    else()
+        message(STATUS "SystemC não encontrado — baixando via FetchContent (${SYSTEMC_GIT_TAG})...")
+
+        set(BUILD_SHARED_LIBS  OFF CACHE BOOL "" FORCE)
+        set(ENABLE_EXAMPLES    OFF CACHE BOOL "" FORCE)
+        set(BUILD_TESTS        OFF CACHE BOOL "" FORCE)
+        set(ENABLE_PHASE_CALLBACKS_TRACING OFF CACHE BOOL "" FORCE)
+
+        FetchContent_Declare(
+            systemc
+            GIT_REPOSITORY https://github.com/accellera-official/systemc.git
+            GIT_TAG        ${SYSTEMC_GIT_TAG}
+            GIT_SHALLOW    TRUE
+        )
+        FetchContent_MakeAvailable(systemc)
+
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+            target_compile_options(systemc PRIVATE
+                -Wno-implicit-fallthrough
+                -Wno-array-bounds
+                -Wno-cast-function-type
+                -Wno-stringop-overflow
+                -Wno-deprecated-declarations
+                -Wno-unused-parameter
+            )
+        elseif(MSVC)
+            target_compile_options(systemc PRIVATE
+                /wd4244 /wd4267 /wd4996 /wd4800 /wd4146
+            )
+        endif()
+
+        set_property(TARGET systemc PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+            $<TARGET_PROPERTY:systemc,INTERFACE_INCLUDE_DIRECTORIES>)
+        if(NOT TARGET SystemC::systemc)
+            add_library(SystemC::systemc ALIAS systemc)
+        endif()
+    endif()
 endif()
 
 add_library(processor STATIC
@@ -134,6 +202,12 @@ target_include_directories(processor PUBLIC
 
 target_link_libraries(processor PUBLIC SystemC::systemc)
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+    target_compile_options(processor PRIVATE -Wall -Wextra -Wpedantic)
+elseif(MSVC)
+    target_compile_options(processor PRIVATE /W4)
+endif()
+
 add_executable(test_runner
     tests/test_runner.cpp
     tests/test_alu.cpp
@@ -147,3 +221,15 @@ target_include_directories(test_runner PRIVATE
 )
 
 target_link_libraries(test_runner PRIVATE processor)
+
+if(WIN32 AND BUILD_SHARED_LIBS)
+    add_custom_command(TARGET test_runner POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_RUNTIME_DLLS:test_runner>
+            $<TARGET_FILE_DIR:test_runner>
+        COMMAND_EXPAND_LISTS
+    )
+endif()
+
+enable_testing()
+add_test(NAME unit_tests COMMAND test_runner)
