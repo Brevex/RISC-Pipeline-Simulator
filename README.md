@@ -33,28 +33,3 @@ make
 ```bash
 ./test_runner
 ```
-
-Expected output:
-
-```
-=== RISC Pipeline Testbench ===
-
---- ALU Test ---
-  OK: LD R1 R1=0xaa
-  OK: LD R2 R2=0xff
-  OK: ADD R3=0x1a9
-  OK: SUB R4=0x55
-  OK: AND R5=0xaa
-  OK: OR R6=0xff
-  OK: XOR R7=0x55
---- Memory Test (LD/ST) ---
-  OK: LD R1 R1=0x32
-  OK: LD R2 R2=0x46
-  OK: ADD R3 R3=0x78
-  OK: ST MEM[10] MEM[10]=0x78
---- Branch Test (J, JZ, JN) ---
-  OK: Loop R4 R4=0xf
-  OK: Store MEM[3] MEM[3]=0xf
-
-=== ALL TESTS PASSED ===
-```
